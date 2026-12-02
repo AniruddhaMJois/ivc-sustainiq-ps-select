@@ -382,7 +382,7 @@ export function ProblemSelectionPortal() {
                 Selection Locked in Google Sheets
               </div>
               <h2 className="mt-2 text-lg font-extrabold text-slate-900 sm:text-xl">
-                {receipt.teamName} → {receipt.psCode}: {receipt.heading}
+                {receipt.teamName} → PS ID: {receipt.psCode} ({receipt.heading})
               </h2>
               <p className="mt-1 text-xs font-medium text-emerald-900 sm:text-sm">
                 Domain: {receipt.domain} • Assigned Slot {receipt.assignedSlot} of 2 •
@@ -416,9 +416,9 @@ export function ProblemSelectionPortal() {
               </label>
             </div>
             <p className="mt-1 text-xs text-slate-600">
-              Only Team Name and your selected Problem Statement are recorded into the
-              spreadsheet. Each team may choose <strong>one PS</strong>; each PS allows{" "}
-              <strong>up to 2 teams</strong>.
+              Only your <strong>Team Name</strong> and selected <strong>PS ID</strong>{" "}
+              are entered into the spreadsheet. Each team may choose{" "}
+              <strong>one PS</strong>; each PS allows <strong>up to 2 teams</strong>.
             </p>
             <input
               id="team-name-input"
@@ -615,7 +615,7 @@ export function ProblemSelectionPortal() {
                                 className="rounded-sm px-2 py-0.5 text-xs font-extrabold tracking-wide text-white"
                                 style={{ backgroundColor: domain.accentHex }}
                               >
-                                {ps.psCode}
+                                PS ID: {ps.psCode}
                               </span>
                               {ps.isSoftwareBased ? (
                                 <span className="rounded-sm border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-sky-800">

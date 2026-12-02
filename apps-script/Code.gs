@@ -1,6 +1,10 @@
 /**
  * SUSTAIN-IQ 2026 — Problem Statement Selection Google Apps Script
  * -------------------------------------------------------------------
+ * Sheet Structure:
+ * 1. "ProblemStatements" tab: PS ID | Domain | PS Heading | Max Slots | Slots Taken | Status
+ * 2. "Selections" tab:        Team Name | PS ID   (only the 2 submitted fields)
+ *
  * Setup:
  * 1. Create a new Google Sheet.
  * 2. Open Extensions -> Apps Script.
@@ -13,21 +17,23 @@
  */
 
 const PS_SHEET_NAME = "ProblemStatements";
-const LOG_SHEET_NAME = "SelectionsLog";
+const SELECTIONS_SHEET_NAME = "Selections";
 const MAX_SLOTS_PER_PS = 2;
 
 // Columns in ProblemStatements (1-indexed)
-const COL = {
-  PS_CODE: 1,       // A
-  DOMAIN: 2,        // B
-  HEADING: 3,       // C
-  MAX_SLOTS: 4,     // D
-  SLOT_1_TEAM: 5,   // E
-  SLOT_1_TIME: 6,   // F
-  SLOT_2_TEAM: 7,   // G
-  SLOT_2_TIME: 8,   // H
-  SLOTS_TAKEN: 9,   // I (sheet formula for organizer visibility)
-  STATUS: 10,       // J (sheet formula for organizer visibility)
+const PS_COL = {
+  PS_ID: 1,      // A
+  DOMAIN: 2,     // B
+  HEADING: 3,    // C
+  MAX_SLOTS: 4,  // D
+  TAKEN: 5,      // E (formula: =COUNTIF(Selections!B:B, A2))
+  STATUS: 6,     // F (formula: =IF(E2>=D2,"FULL",IF(E2=1,"1/2 LEFT","OPEN")))
+};
+
+// Columns in Selections (1-indexed) — ONLY Team Name and PS ID
+const SEL_COL = {
+  TEAM_NAME: 1,  // A
+  PS_ID: 2,      // B
 };
 
 const INITIAL_PROBLEM_STATEMENTS = [
@@ -82,8 +88,8 @@ const INITIAL_PROBLEM_STATEMENTS = [
 ];
 
 /**
- * Run this function ONCE from the Apps Script editor to initialize the tabs and all 41 PS rows.
- * Safe-guarded: will not overwrite existing ProblemStatements rows if already populated.
+ * Run this function ONCE from the Apps Script editor to initialize both tabs.
+ * Safe-guarded: will not overwrite existing data if already populated.
  */
 function setupSustainIQSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -95,20 +101,34 @@ function setupSustainIQSheet() {
 
   if (psSheet.getLastRow() > 1) {
     throw new Error(
-      "ProblemStatements sheet already has data. To prevent accidental data loss, clear it manually before re-running setup."
+      "ProblemStatements sheet already has data. Clear it manually before re-running setup."
     );
+  }
+
+  // Create Selections tab first so formulas in ProblemStatements resolve cleanly
+  let selectionsSheet = ss.getSheetByName(SELECTIONS_SHEET_NAME);
+  if (!selectionsSheet) {
+    selectionsSheet = ss.insertSheet(SELECTIONS_SHEET_NAME);
+  }
+  if (selectionsSheet.getLastRow() === 0) {
+    const selHeaders = ["Team Name", "PS ID"];
+    selectionsSheet.getRange(1, 1, 1, selHeaders.length).setValues([selHeaders]);
+    selectionsSheet.setFrozenRows(1);
+    selectionsSheet
+      .getRange(1, 1, 1, selHeaders.length)
+      .setBackground("#143D2B")
+      .setFontColor("#FFFFFF")
+      .setFontWeight("bold");
+    selectionsSheet.setColumnWidth(1, 260);
+    selectionsSheet.setColumnWidth(2, 120);
   }
 
   psSheet.clear();
   const psHeaders = [
-    "PS Code",
+    "PS ID",
     "Domain",
     "PS Heading",
     "Max Slots",
-    "Slot 1 Team",
-    "Slot 1 Timestamp",
-    "Slot 2 Team",
-    "Slot 2 Timestamp",
     "Slots Taken",
     "Status",
   ];
@@ -121,73 +141,36 @@ function setupSustainIQSheet() {
       item[1],
       item[2],
       MAX_SLOTS_PER_PS,
-      "",
-      "",
-      "",
-      "",
-      `=COUNTA(E${rowNum},G${rowNum})`,
-      `=IF(I${rowNum}>=D${rowNum},"FULL",IF(I${rowNum}=1,"1/2 LEFT","OPEN"))`,
+      `=COUNTIF(${SELECTIONS_SHEET_NAME}!B:B, A${rowNum})`,
+      `=IF(E${rowNum}>=D${rowNum},"FULL",IF(E${rowNum}=1,"1/2 LEFT","OPEN"))`,
     ];
   });
 
   psSheet.getRange(2, 1, rows.length, psHeaders.length).setValues(rows);
 
-  // Format header and columns
   psSheet.setFrozenRows(1);
   psSheet
     .getRange(1, 1, 1, psHeaders.length)
     .setBackground("#143D2B")
     .setFontColor("#FFFFFF")
     .setFontWeight("bold");
-  psSheet.setColumnWidth(1, 90);
+  psSheet.setColumnWidth(1, 100);
   psSheet.setColumnWidth(2, 300);
-  psSheet.setColumnWidth(3, 460);
-  psSheet.setColumnWidth(4, 90);
-  psSheet.setColumnWidth(5, 200);
-  psSheet.setColumnWidth(6, 170);
-  psSheet.setColumnWidth(7, 200);
-  psSheet.setColumnWidth(8, 170);
-  psSheet.setColumnWidth(9, 100);
-  psSheet.setColumnWidth(10, 110);
-
-  let logSheet = ss.getSheetByName(LOG_SHEET_NAME);
-  if (!logSheet) {
-    logSheet = ss.insertSheet(LOG_SHEET_NAME);
-  }
-  if (logSheet.getLastRow() === 0) {
-    const logHeaders = [
-      "Timestamp (IST)",
-      "Team Name",
-      "PS Code",
-      "Domain",
-      "PS Heading",
-      "Assigned Slot",
-    ];
-    logSheet.getRange(1, 1, 1, logHeaders.length).setValues([logHeaders]);
-    logSheet.setFrozenRows(1);
-    logSheet
-      .getRange(1, 1, 1, logHeaders.length)
-      .setBackground("#143D2B")
-      .setFontColor("#FFFFFF")
-      .setFontWeight("bold");
-    logSheet.setColumnWidth(1, 180);
-    logSheet.setColumnWidth(2, 220);
-    logSheet.setColumnWidth(3, 100);
-    logSheet.setColumnWidth(4, 280);
-    logSheet.setColumnWidth(5, 420);
-    logSheet.setColumnWidth(6, 120);
-  }
+  psSheet.setColumnWidth(3, 480);
+  psSheet.setColumnWidth(4, 100);
+  psSheet.setColumnWidth(5, 110);
+  psSheet.setColumnWidth(6, 110);
 }
 
-function normalizeTeamName_(name) {
-  return String(name || "")
+function normalizeText_(value) {
+  return String(value || "")
     .trim()
     .replace(/\s+/g, " ")
     .toLowerCase();
 }
 
-function cleanTeamName_(name) {
-  return String(name || "")
+function cleanText_(value) {
+  return String(value || "")
     .trim()
     .replace(/\s+/g, " ");
 }
@@ -203,36 +186,50 @@ function jsonResponse_(payload) {
 }
 
 /**
- * Reads all PS rows from ProblemStatements sheet.
- * Privacy guarantee: Never includes team names in the public payload.
+ * Reads all PS rows and counts slots directly from the Selections tab.
+ * Privacy guarantee: Never exposes team names in the public payload.
  */
-function readPublicProblemStatements_(psSheet) {
-  const lastRow = psSheet.getLastRow();
-  if (lastRow < 2) {
+function readPublicProblemStatements_(psSheet, selectionsSheet) {
+  const psLastRow = psSheet.getLastRow();
+  if (psLastRow < 2) {
     return [];
   }
 
-  const values = psSheet.getRange(2, 1, lastRow - 1, COL.SLOT_2_TIME).getValues();
+  // Count how many times each PS ID appears in Selections!B:B
+  const countsByPsId = {};
+  if (selectionsSheet && selectionsSheet.getLastRow() >= 2) {
+    const selValues = selectionsSheet
+      .getRange(2, 1, selectionsSheet.getLastRow() - 1, SEL_COL.PS_ID)
+      .getValues();
+    for (let i = 0; i < selValues.length; i++) {
+      const team = cleanText_(selValues[i][SEL_COL.TEAM_NAME - 1]);
+      const psId = normalizeText_(selValues[i][SEL_COL.PS_ID - 1]);
+      if (team && psId) {
+        countsByPsId[psId] = (countsByPsId[psId] || 0) + 1;
+      }
+    }
+  }
+
+  const psValues = psSheet
+    .getRange(2, 1, psLastRow - 1, PS_COL.MAX_SLOTS)
+    .getValues();
   const items = [];
 
-  for (let i = 0; i < values.length; i++) {
-    const row = values[i];
-    const psCode = String(row[COL.PS_CODE - 1] || "").trim();
+  for (let i = 0; i < psValues.length; i++) {
+    const row = psValues[i];
+    const psCode = cleanText_(row[PS_COL.PS_ID - 1]);
     if (!psCode) continue;
 
-    const domain = String(row[COL.DOMAIN - 1] || "").trim();
-    const heading = String(row[COL.HEADING - 1] || "").trim();
-    const maxSlotsRaw = Number(row[COL.MAX_SLOTS - 1]);
+    const domain = cleanText_(row[PS_COL.DOMAIN - 1]);
+    const heading = cleanText_(row[PS_COL.HEADING - 1]);
+    const maxSlotsRaw = Number(row[PS_COL.MAX_SLOTS - 1]);
     const maxSlots =
-      Number.isFinite(maxSlotsRaw) && maxSlotsRaw > 0 ? maxSlotsRaw : MAX_SLOTS_PER_PS;
+      Number.isFinite(maxSlotsRaw) && maxSlotsRaw > 0
+        ? maxSlotsRaw
+        : MAX_SLOTS_PER_PS;
 
-    const slot1 = String(row[COL.SLOT_1_TEAM - 1] || "").trim();
-    const slot2 = String(row[COL.SLOT_2_TEAM - 1] || "").trim();
-
-    let slotsTaken = 0;
-    if (slot1) slotsTaken += 1;
-    if (slot2 && maxSlots >= 2) slotsTaken += 1;
-
+    const rawTaken = countsByPsId[normalizeText_(psCode)] || 0;
+    const slotsTaken = Math.min(maxSlots, rawTaken);
     const slotsRemaining = Math.max(0, maxSlots - slotsTaken);
 
     items.push({
@@ -249,19 +246,22 @@ function readPublicProblemStatements_(psSheet) {
   return items;
 }
 
-function doGet(e) {
+function doGet() {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const psSheet = ss.getSheetByName(PS_SHEET_NAME);
+    const selectionsSheet = ss.getSheetByName(SELECTIONS_SHEET_NAME);
+
     if (!psSheet) {
       return jsonResponse_({
         ok: false,
         code: "NOT_INITIALIZED",
-        error: "ProblemStatements sheet not found. Run setupSustainIQSheet() first.",
+        error:
+          "ProblemStatements sheet not found. Run setupSustainIQSheet() first.",
       });
     }
 
-    const items = readPublicProblemStatements_(psSheet);
+    const items = readPublicProblemStatements_(psSheet, selectionsSheet);
     return jsonResponse_({
       ok: true,
       updatedAt: new Date().toISOString(),
@@ -279,13 +279,13 @@ function doGet(e) {
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
-    // Wait up to 15 seconds for concurrent submissions to serialize cleanly
     lock.waitLock(15000);
-  } catch (lockErr) {
+  } catch (_) {
     return jsonResponse_({
       ok: false,
       code: "LOCK_TIMEOUT",
-      error: "Portal is busy processing simultaneous requests. Please try again in a moment.",
+      error:
+        "Portal is busy processing simultaneous requests. Please try again in a moment.",
     });
   }
 
@@ -301,8 +301,8 @@ function doPost(e) {
       body = e.parameter;
     }
 
-    const teamName = cleanTeamName_(body.teamName);
-    const psCodeInput = String(body.psCode || "").trim();
+    const teamName = cleanText_(body.teamName);
+    const psCodeInput = cleanText_(body.psCode);
 
     if (!teamName || teamName.length < 2 || teamName.length > 80) {
       return jsonResponse_({
@@ -316,24 +316,31 @@ function doPost(e) {
       return jsonResponse_({
         ok: false,
         code: "INVALID_PS",
-        error: "Please select a valid Problem Statement.",
+        error: "Please select a valid Problem Statement ID.",
       });
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const psSheet = ss.getSheetByName(PS_SHEET_NAME);
-    const logSheet = ss.getSheetByName(LOG_SHEET_NAME);
+    let selectionsSheet = ss.getSheetByName(SELECTIONS_SHEET_NAME);
 
     if (!psSheet) {
       return jsonResponse_({
         ok: false,
         code: "NOT_INITIALIZED",
-        error: "ProblemStatements sheet not found. Run setupSustainIQSheet() first.",
+        error:
+          "ProblemStatements sheet not found. Run setupSustainIQSheet() first.",
       });
     }
 
-    const lastRow = psSheet.getLastRow();
-    if (lastRow < 2) {
+    if (!selectionsSheet) {
+      selectionsSheet = ss.insertSheet(SELECTIONS_SHEET_NAME);
+      selectionsSheet.getRange(1, 1, 1, 2).setValues([["Team Name", "PS ID"]]);
+    }
+
+    // 1. Find the canonical PS row in ProblemStatements
+    const psLastRow = psSheet.getLastRow();
+    if (psLastRow < 2) {
       return jsonResponse_({
         ok: false,
         code: "EMPTY_SHEET",
@@ -341,86 +348,95 @@ function doPost(e) {
       });
     }
 
-    const values = psSheet.getRange(2, 1, lastRow - 1, COL.SLOT_2_TIME).getValues();
-    const normalizedInputTeam = normalizeTeamName_(teamName);
+    const psValues = psSheet
+      .getRange(2, 1, psLastRow - 1, PS_COL.MAX_SLOTS)
+      .getValues();
+    let matchedPs = null;
+    const normalizedInputPs = normalizeText_(psCodeInput);
 
-    let targetRowIndex = -1; // 0-based within `values`
-    for (let i = 0; i < values.length; i++) {
-      const row = values[i];
-      const rowPsCode = String(row[COL.PS_CODE - 1] || "").trim();
-      const slot1 = normalizeTeamName_(row[COL.SLOT_1_TEAM - 1]);
-      const slot2 = normalizeTeamName_(row[COL.SLOT_2_TEAM - 1]);
-
-      if (slot1 === normalizedInputTeam || slot2 === normalizedInputTeam) {
-        return jsonResponse_({
-          ok: false,
-          code: "TEAM_ALREADY_SELECTED",
-          error: `Team "${teamName}" has already selected "${rowPsCode} — ${String(row[COL.HEADING - 1] || "").trim()}". Only one Problem Statement is allowed per team.`,
-        });
-      }
-
-      if (rowPsCode.toLowerCase() === psCodeInput.toLowerCase()) {
-        targetRowIndex = i;
+    for (let i = 0; i < psValues.length; i++) {
+      const code = cleanText_(psValues[i][PS_COL.PS_ID - 1]);
+      if (normalizeText_(code) === normalizedInputPs) {
+        const maxSlotsRaw = Number(psValues[i][PS_COL.MAX_SLOTS - 1]);
+        matchedPs = {
+          psCode: code,
+          domain: cleanText_(psValues[i][PS_COL.DOMAIN - 1]),
+          heading: cleanText_(psValues[i][PS_COL.HEADING - 1]),
+          maxSlots:
+            Number.isFinite(maxSlotsRaw) && maxSlotsRaw > 0
+              ? maxSlotsRaw
+              : MAX_SLOTS_PER_PS,
+        };
+        break;
       }
     }
 
-    if (targetRowIndex === -1) {
+    if (!matchedPs) {
       return jsonResponse_({
         ok: false,
         code: "PS_NOT_FOUND",
-        error: `Problem Statement "${psCodeInput}" was not found in the spreadsheet.`,
+        error: `Problem Statement ID "${psCodeInput}" was not found in the spreadsheet.`,
       });
     }
 
-    const targetRow = values[targetRowIndex];
-    const sheetRowNum = targetRowIndex + 2;
-    const psCode = String(targetRow[COL.PS_CODE - 1] || "").trim();
-    const domain = String(targetRow[COL.DOMAIN - 1] || "").trim();
-    const heading = String(targetRow[COL.HEADING - 1] || "").trim();
-    const maxSlotsRaw = Number(targetRow[COL.MAX_SLOTS - 1]);
-    const maxSlots =
-      Number.isFinite(maxSlotsRaw) && maxSlotsRaw > 0 ? maxSlotsRaw : MAX_SLOTS_PER_PS;
+    // 2. Check existing Selections rows:
+    //    - Rule 1: One PS per Team
+    //    - Rule 2: Max 2 Teams per PS ID
+    const normalizedInputTeam = normalizeText_(teamName);
+    let currentPsSlotCount = 0;
 
-    const currentSlot1 = String(targetRow[COL.SLOT_1_TEAM - 1] || "").trim();
-    const currentSlot2 = String(targetRow[COL.SLOT_2_TEAM - 1] || "").trim();
+    const selLastRow = selectionsSheet.getLastRow();
+    if (selLastRow >= 2) {
+      const selValues = selectionsSheet
+        .getRange(2, 1, selLastRow - 1, SEL_COL.PS_ID)
+        .getValues();
 
-    const now = new Date();
-    const istTime = formatIstTimestamp_(now);
+      for (let i = 0; i < selValues.length; i++) {
+        const existingTeam = cleanText_(selValues[i][SEL_COL.TEAM_NAME - 1]);
+        const existingPs = cleanText_(selValues[i][SEL_COL.PS_ID - 1]);
 
-    let assignedSlot = 0;
-    if (!currentSlot1) {
-      assignedSlot = 1;
-      psSheet.getRange(sheetRowNum, COL.SLOT_1_TEAM).setValue(teamName);
-      psSheet.getRange(sheetRowNum, COL.SLOT_1_TIME).setValue(istTime);
-    } else if (maxSlots >= 2 && !currentSlot2) {
-      assignedSlot = 2;
-      psSheet.getRange(sheetRowNum, COL.SLOT_2_TEAM).setValue(teamName);
-      psSheet.getRange(sheetRowNum, COL.SLOT_2_TIME).setValue(istTime);
-    } else {
+        if (
+          existingTeam &&
+          normalizeText_(existingTeam) === normalizedInputTeam
+        ) {
+          return jsonResponse_({
+            ok: false,
+            code: "TEAM_ALREADY_SELECTED",
+            error: `Team "${teamName}" has already selected PS ID "${existingPs}". Only one Problem Statement is allowed per team.`,
+          });
+        }
+
+        if (existingTeam && normalizeText_(existingPs) === normalizedInputPs) {
+          currentPsSlotCount += 1;
+        }
+      }
+    }
+
+    if (currentPsSlotCount >= matchedPs.maxSlots) {
       return jsonResponse_({
         ok: false,
         code: "PS_FULL",
-        error: `${psCode} ("${heading}") is already full (${maxSlots}/${maxSlots} slots claimed). Please pick another Problem Statement.`,
+        error: `${matchedPs.psCode} is already full (${matchedPs.maxSlots}/${matchedPs.maxSlots} teams). Please pick another Problem Statement.`,
       });
     }
 
-    if (logSheet) {
-      logSheet.appendRow([istTime, teamName, psCode, domain, heading, `Slot ${assignedSlot}`]);
-    }
-
+    // 3. Enter ONLY Team Name and PS ID into the Selections sheet
+    selectionsSheet.appendRow([teamName, matchedPs.psCode]);
     SpreadsheetApp.flush();
 
-    const updatedItems = readPublicProblemStatements_(psSheet);
+    const now = new Date();
+    const updatedItems = readPublicProblemStatements_(psSheet, selectionsSheet);
+
     return jsonResponse_({
       ok: true,
       updatedAt: now.toISOString(),
       selection: {
         teamName,
-        psCode,
-        domain,
-        heading,
-        assignedSlot,
-        timestamp: istTime,
+        psCode: matchedPs.psCode,
+        domain: matchedPs.domain,
+        heading: matchedPs.heading,
+        assignedSlot: currentPsSlotCount + 1,
+        timestamp: formatIstTimestamp_(now),
       },
       items: updatedItems,
     });

@@ -21,14 +21,16 @@ Official Problem Statement Selection Website for **SUSTAIN-IQ 2026** (3–4 Dece
 2. Click **Extensions → Apps Script**.
 3. Copy the entire contents of [`apps-script/Code.gs`](apps-script/Code.gs) and paste it into `Code.gs` in the Apps Script editor, then save (`Ctrl+S`).
 4. In the Apps Script toolbar, select **`setupSustainIQSheet`** from the function dropdown and click **Run** (grant permissions when prompted).
-   - This automatically creates and formats two tabs: `ProblemStatements` (all 41 rows) and `SelectionsLog`.
+   - This automatically creates and formats two tabs:
+     - `ProblemStatements`: all 41 PS rows (`PS ID`, `Domain`, `PS Heading`, `Max Slots`, `Slots Taken`, `Status`).
+     - `Selections`: **only 2 columns** (`Team Name`, `PS ID`).
 5. Click **Deploy → New deployment**:
    - Type: **Web app**
    - Execute as: **Me**
    - Who has access: **Anyone**
 6. Click **Deploy** and copy the **Web app URL** (`https://script.google.com/macros/s/.../exec`).
 
-> **Note for Organizers:** To reset or edit a team's selection during the event, edit or clear the `Slot 1 Team` / `Slot 1 Timestamp` (or `Slot 2`) cell directly in the `ProblemStatements` tab—the website will reflect the change within seconds.
+> **Note for Organizers:** To reset or edit a team's selection during the event, edit or delete that team's row directly in the **`Selections`** tab—both the `ProblemStatements` count formulas and the website will reflect the change automatically.
 
 ---
 

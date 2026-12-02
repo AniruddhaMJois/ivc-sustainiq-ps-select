@@ -90,7 +90,7 @@ export function ConfirmSelectionModal({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <span className="inline-block rounded-sm bg-[#143D2B] px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-100">
-              {problem.psCode}
+              PS ID: {problem.psCode}
             </span>
             <h2
               id="confirm-modal-title"
@@ -204,12 +204,13 @@ export function ConfirmSelectionModal({
               </div>
 
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-                <span className="font-bold">Final Confirmation:</span> Each team can
-                select only <span className="font-semibold">one</span> Problem
-                Statement, and each PS holds a maximum of{" "}
-                <span className="font-semibold">two teams</span>. Once confirmed,
-                your selection is immediately recorded in Google Sheets and cannot be
-                changed on the portal.
+                <span className="font-bold">Final Confirmation:</span> Only your{" "}
+                <span className="font-semibold">Team Name</span> and{" "}
+                <span className="font-semibold">PS ID ({problem.psCode})</span> will
+                be entered into Google Sheets. Each team can select only{" "}
+                <span className="font-semibold">one</span> PS, and each PS holds a
+                maximum of <span className="font-semibold">two teams</span>. Once
+                confirmed, it cannot be changed on the portal.
               </div>
 
               {localError || errorMessage ? (
