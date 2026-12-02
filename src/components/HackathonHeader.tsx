@@ -3,7 +3,7 @@ import { LogoSlot } from "./LogoSlot";
 
 export function HackathonHeader() {
   return (
-    <header className="border-b-2 border-[#4ADE80]/40 bg-[#07110C]/90 backdrop-blur-md">
+    <header className="border-b border-emerald-700/35 bg-[#0F1B14]/95">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Top Affiliations Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
@@ -58,7 +58,7 @@ export function HackathonHeader() {
             size="lg"
           />
 
-          <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#4ADE80]">
+          <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
             {HACKATHON_INFO.subtitle}
           </p>
 
@@ -66,22 +66,22 @@ export function HackathonHeader() {
             {HACKATHON_INFO.title}
           </h1>
 
-          <p className="mt-2 text-sm font-bold tracking-widest text-emerald-300 sm:text-base">
+          <p className="mt-2 text-sm font-bold tracking-widest text-emerald-200 sm:text-base">
             {HACKATHON_INFO.tagline}
           </p>
 
           {/* Compact Event Details Row */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold text-slate-200">
-            <span className="rounded-md border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-3 py-1.5">
+            <span className="rounded-md border border-emerald-600/40 bg-emerald-950/60 px-3 py-1.5 text-emerald-200">
               {HACKATHON_INFO.dates}
             </span>
-            <span className="rounded-md border border-white/15 bg-white/5 px-3 py-1.5">
+            <span className="rounded-md border border-white/10 bg-white/5 px-3 py-1.5">
               Sports Complex, VVCE, Mysuru
             </span>
-            <span className="rounded-md border border-white/15 bg-white/5 px-3 py-1.5">
+            <span className="rounded-md border border-white/10 bg-white/5 px-3 py-1.5">
               4 Domains • 41 Problem Statements
             </span>
-            <span className="rounded-md border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-3 py-1.5 text-[#86EFAC]">
+            <span className="rounded-md border border-emerald-600/40 bg-emerald-950/60 px-3 py-1.5 text-emerald-200">
               1 PS / Team • Max 2 Teams / PS
             </span>
           </div>

@@ -173,7 +173,7 @@ export function ConfirmSelectionModal({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#4ADE80] px-4 py-2 text-sm font-bold text-black hover:bg-[#22C55E]"
+                  className="rounded-lg bg-[#16A34A] px-4 py-2 text-sm font-bold text-white hover:bg-[#15803D]"
                 >
                   Review &amp; Confirm
                 </button>
@@ -230,11 +230,11 @@ export function ConfirmSelectionModal({
                   type="button"
                   onClick={handleFinalConfirm}
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#4ADE80] px-5 py-2 text-sm font-extrabold text-black transition hover:bg-[#22C55E] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#16A34A] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? (
                     <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                       Saving...
                     </>
                   ) : (

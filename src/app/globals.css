@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050b08;
-  --foreground: #f8fafc;
-  --primary: #4ade80;
+  --background: #0b120e;
+  --foreground: #e6efea;
+  --primary: #34d399;
 }
 
 @theme inline {
@@ -13,16 +13,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+html,
 body {
-  background-color: #050b08;
-  color: #f8fafc;
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(74, 222, 128, 0.12) 0%, transparent 45%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-color: #0b120e;
+  color: #e6efea;
+  scroll-behavior: smooth;
 }

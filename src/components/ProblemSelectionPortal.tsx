@@ -242,11 +242,11 @@ export function ProblemSelectionPortal() {
     <>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
         {/* Centered Team Name Input (Middle of Screen Focus) */}
-        <section className="mx-auto mb-10 max-w-2xl rounded-2xl border-2 border-[#4ADE80]/50 bg-[#0B1711]/95 p-6 text-center shadow-[0_0_40px_rgba(74,222,128,0.12)] sm:p-8">
+        <section className="mx-auto mb-10 max-w-2xl rounded-2xl border border-emerald-600/40 bg-[#111D16] p-6 text-center shadow-lg sm:p-8">
           <div className="mb-3 flex items-center justify-center gap-2 font-mono text-xs text-emerald-300">
             <span
               className={`h-2 w-2 rounded-full ${
-                connected ? "animate-pulse bg-[#4ADE80]" : "bg-amber-400"
+                connected ? "animate-pulse bg-emerald-400" : "bg-amber-400"
               }`}
             />
             <span>
@@ -269,7 +269,7 @@ export function ProblemSelectionPortal() {
           >
             Enter Your Team Name
           </label>
-          <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+          <p className="mt-1 text-xs text-slate-300 sm:text-sm">
             Enter your team name below, then click <strong>Select</strong> on any
             available Problem Statement.
           </p>
@@ -281,7 +281,7 @@ export function ProblemSelectionPortal() {
             value={teamName}
             onChange={(e) => setTeamName(e.target.value)}
             placeholder="Type your Team Name here..."
-            className="mt-4 w-full rounded-xl border-2 border-white/20 bg-black/60 px-4 py-3.5 text-center text-base font-bold text-white placeholder:font-normal placeholder:text-slate-500 outline-none transition focus:border-[#4ADE80] focus:ring-2 focus:ring-[#4ADE80]/30 sm:text-lg"
+            className="mt-4 w-full rounded-xl border border-emerald-600/40 bg-[#09110D] px-4 py-3.5 text-center text-base font-bold text-white placeholder:font-normal placeholder:text-slate-400 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/25 sm:text-lg"
           />
 
           {fetchError ? (
@@ -335,18 +335,18 @@ export function ProblemSelectionPortal() {
             {groupedByDomain.map(({ domain, problems }) => (
               <section key={domain.key} aria-labelledby={`domain-${domain.key}`}>
                 {/* Domain Section Header */}
-                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-[#4ADE80]/40 pb-3">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-emerald-700/40 pb-3">
                   <div>
-                    <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#4ADE80]">
+                    <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
                       {"// "}DOMAIN {domain.number}
                     </p>
                     <h2
                       id={`domain-${domain.key}`}
-                      className="mt-0.5 text-2xl font-black tracking-tight text-white sm:text-3xl"
+                      className="mt-0.5 text-2xl font-black tracking-tight text-slate-100 sm:text-3xl"
                     >
                       {domain.name}
                     </h2>
-                    <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                    <p className="mt-1 text-xs text-slate-300 sm:text-sm">
                       {domain.description}
                     </p>
                   </div>
@@ -366,26 +366,26 @@ export function ProblemSelectionPortal() {
                       : "2/2 OPEN";
 
                     const slotBadgeClass = ps.isFull
-                      ? "border-red-400/30 bg-red-950/50 text-red-300"
+                      ? "border-slate-700 bg-slate-800/70 text-slate-400"
                       : ps.slotsRemaining === 1
-                      ? "border-amber-400/40 bg-amber-950/50 text-amber-300"
-                      : "border-[#4ADE80]/40 bg-emerald-950/60 text-[#86EFAC]";
+                      ? "border-amber-600/50 bg-amber-950/60 text-amber-300"
+                      : "border-emerald-700/50 bg-emerald-950/70 text-emerald-300";
 
                     return (
                       <div
                         key={ps.psCode}
                         className={`flex flex-col justify-between gap-4 rounded-xl border p-4 transition sm:flex-row sm:items-center ${
                           ps.isFull
-                            ? "border-white/10 bg-[#090F0C] opacity-60"
-                            : "border-white/15 bg-[#0B1711] hover:border-[#4ADE80]/60"
+                            ? "border-white/5 bg-[#0E1612] opacity-65"
+                            : "border-white/10 bg-[#121E18] hover:border-emerald-500/50"
                         }`}
                       >
                         <div className="flex items-start gap-3 sm:items-center">
-                          <span className="shrink-0 rounded-md bg-[#4ADE80] px-2.5 py-1 font-mono text-xs font-black text-black">
+                          <span className="shrink-0 rounded-md border border-emerald-500/30 bg-emerald-900/70 px-2.5 py-1 font-mono text-xs font-extrabold text-emerald-100">
                             {ps.psCode}
                           </span>
                           <div>
-                            <h3 className="text-sm font-bold text-white sm:text-base">
+                            <h3 className="text-sm font-bold text-slate-100 sm:text-base">
                               {ps.heading}
                             </h3>
                             {ps.isSoftwareBased ? (
@@ -407,10 +407,10 @@ export function ProblemSelectionPortal() {
                             type="button"
                             disabled={ps.isFull}
                             onClick={() => handleOpenSelectModal(ps)}
-                            className={`rounded-lg px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition sm:text-sm ${
+                            className={`rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition sm:text-sm ${
                               ps.isFull
                                 ? "cursor-not-allowed border border-white/10 bg-white/5 text-slate-500"
-                                : "bg-[#4ADE80] text-black hover:bg-[#22C55E]"
+                                : "bg-[#16A34A] text-white hover:bg-[#15803D]"
                             }`}
                           >
                             {ps.isFull ? "Full" : "Select"}
@@ -427,13 +427,13 @@ export function ProblemSelectionPortal() {
       </main>
 
       {/* Proper Footer (Club Name, Affiliations, Prizes & Contacts) */}
-      <footer className="mt-14 border-t-2 border-[#4ADE80] bg-[#030705] text-slate-300">
+      <footer className="mt-14 border-t border-emerald-700/40 bg-[#080E0A] text-slate-300">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-3">
             {/* Brand & Affiliations */}
             <div className="space-y-5">
               <div>
-                <h3 className="text-2xl font-black tracking-wide text-[#4ADE80]">
+                <h3 className="text-2xl font-black tracking-wide text-emerald-300">
                   {HACKATHON_INFO.title}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
