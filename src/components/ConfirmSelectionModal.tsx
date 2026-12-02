@@ -84,21 +84,21 @@ export function ConfirmSelectionModal({
       onClick={handleBackdropClick}
       aria-labelledby="confirm-modal-title"
       aria-describedby="confirm-modal-desc"
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border-2 border-[#1B4D3E] bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-xs"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border-2 border-[#4ADE80]/60 bg-[#0B1711] p-0 text-slate-100 shadow-[0_0_50px_rgba(74,222,128,0.2)] backdrop:bg-black/80 backdrop:backdrop-blur-xs"
     >
       <div className="p-6">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div>
-            <span className="inline-block rounded-sm bg-[#143D2B] px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-100">
+            <span className="inline-block rounded-sm bg-[#4ADE80] px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-black">
               PS ID: {problem.psCode}
             </span>
             <h2
               id="confirm-modal-title"
-              className="mt-2 text-lg font-bold text-slate-900"
+              className="mt-2 text-lg font-bold text-white"
             >
               {step === "edit-name"
                 ? "Enter Your Team Name"
-                : "Confirm Problem Statement Selection"}
+                : "Confirm Your Selection"}
             </h2>
           </div>
           <button
@@ -106,7 +106,7 @@ export function ConfirmSelectionModal({
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Close confirmation dialog"
-            className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"
+            className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
           >
             <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
               <path
@@ -120,16 +120,16 @@ export function ConfirmSelectionModal({
 
         <div id="confirm-modal-desc" className="mt-4 space-y-4">
           {/* Selected PS summary */}
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+          <div className="rounded-lg border border-[#4ADE80]/30 bg-[#4ADE80]/10 p-3.5">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#86EFAC]">
               Selected Problem Statement
             </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">
+            <p className="mt-1 text-sm font-bold text-white">
               {problem.psCode} — {problem.heading}
             </p>
-            <p className="mt-0.5 text-xs font-medium text-emerald-900/80">
-              Domain: {problem.domainName} • {problem.slotsRemaining} of{" "}
-              {problem.maxSlots} slot{problem.maxSlots > 1 ? "s" : ""} currently available
+            <p className="mt-1 text-xs text-emerald-200/80">
+              {problem.domainName} • {problem.slotsRemaining} of {problem.maxSlots}{" "}
+              slot{problem.maxSlots > 1 ? "s" : ""} available
             </p>
           </div>
 
@@ -138,9 +138,9 @@ export function ConfirmSelectionModal({
               <div>
                 <label
                   htmlFor="modal-team-name"
-                  className="block text-sm font-semibold text-slate-800"
+                  className="block text-sm font-semibold text-slate-200"
                 >
-                  Team Name <span className="text-red-600">*</span>
+                  Team Name <span className="text-red-400">*</span>
                 </label>
                 <input
                   id="modal-team-name"
@@ -149,18 +149,15 @@ export function ConfirmSelectionModal({
                   maxLength={80}
                   value={draftTeamName}
                   onChange={(e) => setDraftTeamName(e.target.value)}
-                  placeholder="Enter your exact registered Team Name"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 shadow-xs outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#66BB6A]/40"
+                  placeholder="Enter your Team Name"
+                  className="mt-1.5 w-full rounded-lg border border-white/20 bg-black/50 px-3.5 py-2.5 text-sm font-medium text-white outline-none focus:border-[#4ADE80] focus:ring-2 focus:ring-[#4ADE80]/30"
                 />
-                <p className="mt-1 text-xs text-slate-500">
-                  You will be asked to confirm one more time before saving to Google Sheets.
-                </p>
               </div>
 
               {localError || errorMessage ? (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800"
+                  className="rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-2 text-xs font-medium text-red-200"
                 >
                   {localError || errorMessage}
                 </div>
@@ -170,13 +167,13 @@ export function ConfirmSelectionModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#1B4D3E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#143D2B]"
+                  className="rounded-lg bg-[#4ADE80] px-4 py-2 text-sm font-bold text-black hover:bg-[#22C55E]"
                 >
                   Review &amp; Confirm
                 </button>
@@ -184,39 +181,37 @@ export function ConfirmSelectionModal({
             </form>
           ) : (
             <>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+              <div className="rounded-lg border border-white/15 bg-black/40 p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Team Name
                   </span>
                   <button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setStep("edit-name")}
-                    className="text-xs font-semibold text-[#1B4D3E] underline hover:text-[#2E7D32] disabled:opacity-40"
+                    className="text-xs font-semibold text-[#4ADE80] underline hover:text-[#86EFAC] disabled:opacity-40"
                   >
-                    Edit Name
+                    Edit
                   </button>
                 </div>
-                <p className="mt-1 text-base font-bold text-slate-900">
+                <p className="mt-1 text-base font-bold text-white">
                   {normalizedDraft}
                 </p>
               </div>
 
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-                <span className="font-bold">Final Confirmation:</span> Only your{" "}
-                <span className="font-semibold">Team Name</span> and{" "}
+              <div className="rounded-lg border border-amber-400/35 bg-amber-950/40 p-3 text-xs leading-relaxed text-amber-100">
+                <span className="font-bold text-amber-300">Confirm Selection:</span>{" "}
+                Only <span className="font-semibold">Team Name</span> and{" "}
                 <span className="font-semibold">PS ID ({problem.psCode})</span> will
-                be entered into Google Sheets. Each team can select only{" "}
-                <span className="font-semibold">one</span> PS, and each PS holds a
-                maximum of <span className="font-semibold">two teams</span>. Once
-                confirmed, it cannot be changed on the portal.
+                be entered into Google Sheets. Each team gets{" "}
+                <span className="font-semibold">1 PS</span>, and selections are final.
               </div>
 
               {localError || errorMessage ? (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800"
+                  className="rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-2 text-xs font-medium text-red-200"
                 >
                   {localError || errorMessage}
                 </div>
@@ -227,7 +222,7 @@ export function ConfirmSelectionModal({
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -235,15 +230,15 @@ export function ConfirmSelectionModal({
                   type="button"
                   onClick={handleFinalConfirm}
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#2E7D32] px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#1B5E20] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#4ADE80] px-5 py-2 text-sm font-extrabold text-black transition hover:bg-[#22C55E] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? (
                     <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                      Saving to Sheet...
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                      Saving...
                     </>
                   ) : (
-                    "Yes, Confirm & Lock PS"
+                    "Confirm & Lock PS"
                   )}
                 </button>
               </div>

@@ -7,13 +7,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { DOMAINS, DomainKey, HACKATHON_INFO } from "@/data/problemStatements";
+import { DOMAINS, HACKATHON_INFO } from "@/data/problemStatements";
 import type {
   LiveProblemStatement,
   SelectionReceipt,
   SheetSnapshot,
 } from "@/lib/sheets";
 import { ConfirmSelectionModal } from "./ConfirmSelectionModal";
+import { LogoSlot } from "./LogoSlot";
 
 const POLL_INTERVAL_MS = 4000;
 const RECEIPT_STORAGE_KEY = "sustainiq_2026_selection_receipt";
@@ -59,23 +60,15 @@ function writeStoredReceipt(receipt: SelectionReceipt | null) {
 export function ProblemSelectionPortal() {
   const [items, setItems] = useState<LiveProblemStatement[]>([]);
   const [connected, setConnected] = useState<boolean>(false);
-  const [warning, setWarning] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  // Primary form state (2 fields only: Team Name + Selected PS)
+  // Only 2 fields: Team Name + Selected PS ID
   const [teamName, setTeamName] = useState<string>("");
   const [selectedPsCode, setSelectedPsCode] = useState<string | null>(null);
 
-  // Filters & card UI state
-  const [activeDomain, setActiveDomain] = useState<"ALL" | DomainKey>("ALL");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [onlyAvailable, setOnlyAvailable] = useState<boolean>(false);
-  const [expandedCodes, setExpandedCodes] = useState<Record<string, boolean>>({});
-
-  // Submission & confirmation modal state
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -116,7 +109,6 @@ export function ProblemSelectionPortal() {
 
       setItems(data.items || []);
       setConnected(Boolean(data.connected));
-      setWarning(data.warning || null);
       setFetchError(null);
       setLastSyncedAt(data.updatedAt || new Date().toISOString());
     } catch (err) {
@@ -139,7 +131,7 @@ export function ProblemSelectionPortal() {
     }
   };
 
-  // Initial fetch + 4-second real-time polling while tab is visible
+  // Initial fetch + 4-second real-time polling from Google Sheets
   useEffect(() => {
     let active = true;
 
@@ -201,7 +193,6 @@ export function ProblemSelectionPortal() {
         setSubmitError(
           data.error || "Could not lock Problem Statement. Please try again."
         );
-        // Re-sync sheet immediately in case another team just took the slot
         void fetchSnapshot(true);
         return;
       }
@@ -227,44 +218,12 @@ export function ProblemSelectionPortal() {
     }
   };
 
-  const toggleExpand = (psCode: string) => {
-    setExpandedCodes((prev) => ({ ...prev, [psCode]: !prev[psCode] }));
-  };
-
-  const stats = useMemo(() => {
-    const totalPs = items.length;
-    const totalCapacity = items.reduce((acc, item) => acc + item.maxSlots, 0);
-    const totalClaimed = items.reduce((acc, item) => acc + item.slotsTaken, 0);
-    const fullCount = items.filter((item) => item.isFull).length;
-    return { totalPs, totalCapacity, totalClaimed, fullCount };
-  }, [items]);
-
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      if (activeDomain !== "ALL" && item.domainKey !== activeDomain) return false;
-      if (onlyAvailable && item.isFull) return false;
-      if (!q) return true;
-      return (
-        item.psCode.toLowerCase().includes(q) ||
-        item.heading.toLowerCase().includes(q) ||
-        item.summary.toLowerCase().includes(q) ||
-        item.domainName.toLowerCase().includes(q)
-      );
-    });
-  }, [items, activeDomain, onlyAvailable, searchQuery]);
-
   const groupedByDomain = useMemo(() => {
-    const visibleDomains =
-      activeDomain === "ALL"
-        ? DOMAINS
-        : DOMAINS.filter((d) => d.key === activeDomain);
-
-    return visibleDomains.map((domain) => ({
+    return DOMAINS.map((domain) => ({
       domain,
-      problems: filteredItems.filter((item) => item.domainKey === domain.key),
+      problems: items.filter((item) => item.domainKey === domain.key),
     }));
-  }, [activeDomain, filteredItems]);
+  }, [items]);
 
   const formattedSyncTime = useMemo(() => {
     if (!lastSyncedAt) return "Syncing...";
@@ -280,500 +239,353 @@ export function ProblemSelectionPortal() {
   }, [lastSyncedAt]);
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      {/* Live Sync Status Strip */}
-      <section
-        aria-live="polite"
-        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-900/15 bg-white px-4 py-3 shadow-xs"
-      >
-        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-          <span
-            className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-bold ${
-              connected
-                ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300"
-                : "bg-amber-50 text-amber-900 ring-1 ring-amber-300"
-            }`}
-          >
+    <>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+        {/* Centered Team Name Input (Middle of Screen Focus) */}
+        <section className="mx-auto mb-10 max-w-2xl rounded-2xl border-2 border-[#4ADE80]/50 bg-[#0B1711]/95 p-6 text-center shadow-[0_0_40px_rgba(74,222,128,0.12)] sm:p-8">
+          <div className="mb-3 flex items-center justify-center gap-2 font-mono text-xs text-emerald-300">
             <span
               className={`h-2 w-2 rounded-full ${
-                connected ? "animate-pulse bg-emerald-600" : "bg-amber-500"
+                connected ? "animate-pulse bg-[#4ADE80]" : "bg-amber-400"
               }`}
             />
-            {connected ? "Live Google Sheets Sync" : "Spreadsheet Preview Mode"}
-          </span>
+            <span>
+              {connected ? "LIVE GOOGLE SHEETS SYNC" : "CONNECTING TO SHEET"} •{" "}
+              {formattedSyncTime}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleManualRefresh()}
+              disabled={isRefreshing}
+              className="ml-1 rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-50"
+            >
+              {isRefreshing ? "Syncing..." : "Sync"}
+            </button>
+          </div>
 
-          <span className="font-medium text-slate-600 tabular-nums">
-            Last synced: <strong className="text-slate-900">{formattedSyncTime}</strong>
-          </span>
-
-          <span className="hidden text-slate-300 sm:inline">|</span>
-
-          <span className="font-medium text-slate-600 tabular-nums">
-            <strong className="text-slate-900">{stats.totalClaimed}</strong> /{" "}
-            {stats.totalCapacity} slots claimed •{" "}
-            <strong className="text-slate-900">
-              {stats.totalPs - stats.fullCount}
-            </strong>{" "}
-            of {stats.totalPs} PS open
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void handleManualRefresh()}
-          disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-        >
-          <svg
-            className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
-            viewBox="0 0 20 20"
-            fill="currentColor"
+          <label
+            htmlFor="team-name-input"
+            className="block text-xl font-extrabold tracking-tight text-white sm:text-2xl"
           >
-            <path
-              fillRule="evenodd"
-              d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
-              clipRule="evenodd"
-            />
-          </svg>
-          {isRefreshing ? "Syncing..." : "Refresh Sheet"}
-        </button>
-      </section>
-
-      {/* Setup / Connection Notices */}
-      {warning ? (
-        <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-bold">Google Sheets Setup Required</p>
-          <p className="mt-1 text-xs leading-relaxed sm:text-sm">
-            {warning} Deploy{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-semibold">
-              apps-script/Code.gs
-            </code>{" "}
-            as a Google Apps Script Web App and set{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-semibold">
-              APPS_SCRIPT_URL
-            </code>{" "}
-            in{" "}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs font-semibold">
-              .env.local
-            </code>{" "}
-            (or Vercel Environment Variables).
+            Enter Your Team Name
+          </label>
+          <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+            Enter your team name below, then click <strong>Select</strong> on any
+            available Problem Statement.
           </p>
-        </div>
-      ) : null}
 
-      {fetchError ? (
-        <div
-          role="alert"
-          className="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900"
-        >
-          Spreadsheet sync error: {fetchError}
-        </div>
-      ) : null}
+          <input
+            id="team-name-input"
+            type="text"
+            maxLength={80}
+            value={teamName}
+            onChange={(e) => setTeamName(e.target.value)}
+            placeholder="Type your Team Name here..."
+            className="mt-4 w-full rounded-xl border-2 border-white/20 bg-black/60 px-4 py-3.5 text-center text-base font-bold text-white placeholder:font-normal placeholder:text-slate-500 outline-none transition focus:border-[#4ADE80] focus:ring-2 focus:ring-[#4ADE80]/30 sm:text-lg"
+          />
 
-      {/* Confirmed Selection Receipt */}
-      {receipt ? (
-        <section
-          aria-live="polite"
-          className="mb-6 rounded-xl border-2 border-[#2E7D32] bg-gradient-to-r from-emerald-50 to-green-50 p-5 shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-sm bg-[#2E7D32] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
-                Selection Locked in Google Sheets
-              </div>
-              <h2 className="mt-2 text-lg font-extrabold text-slate-900 sm:text-xl">
-                {receipt.teamName} → PS ID: {receipt.psCode} ({receipt.heading})
-              </h2>
-              <p className="mt-1 text-xs font-medium text-emerald-900 sm:text-sm">
-                Domain: {receipt.domain} • Assigned Slot {receipt.assignedSlot} of 2 •
-                Recorded at {receipt.timestamp}
-              </p>
-            </div>
+          {fetchError ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-lg border border-red-400/40 bg-red-950/50 px-3 py-2 text-xs font-medium text-red-200"
+            >
+              {fetchError}
+            </p>
+          ) : null}
+        </section>
+
+        {/* Confirmed Selection Receipt */}
+        {receipt ? (
+          <section
+            aria-live="polite"
+            className="mx-auto mb-10 max-w-3xl rounded-xl border-2 border-[#4ADE80] bg-[#0F2418] p-5 text-center shadow-[0_0_25px_rgba(74,222,128,0.18)]"
+          >
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#4ADE80]">
+              Selection Confirmed in Google Sheets
+            </p>
+            <h2 className="mt-1.5 text-lg font-extrabold text-white sm:text-xl">
+              {receipt.teamName} → PS ID: {receipt.psCode}
+            </h2>
+            <p className="mt-1 text-sm text-emerald-100/90">{receipt.heading}</p>
+            <p className="mt-1 font-mono text-xs text-emerald-300/80">
+              {receipt.domain} • Slot {receipt.assignedSlot}/2 • {receipt.timestamp}
+            </p>
             <button
               type="button"
               onClick={() => writeStoredReceipt(null)}
-              className="rounded-lg border border-emerald-700/30 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/60"
+              className="mt-3 rounded-md border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
             >
-              Dismiss Receipt
+              Dismiss
             </button>
-          </div>
-        </section>
-      ) : null}
+          </section>
+        ) : null}
 
-      {/* Step 1: Primary Team Name Input Card */}
-      <section className="mb-6 rounded-xl border-2 border-[#1B4D3E]/25 bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-[#143D2B] text-xs font-bold text-white">
-                1
-              </span>
-              <label
-                htmlFor="team-name-input"
-                className="text-sm font-bold uppercase tracking-wide text-[#143D2B]"
-              >
-                Enter Your Team Name
-              </label>
-            </div>
-            <p className="mt-1 text-xs text-slate-600">
-              Only your <strong>Team Name</strong> and selected <strong>PS ID</strong>{" "}
-              are entered into the spreadsheet. Each team may choose{" "}
-              <strong>one PS</strong>; each PS allows <strong>up to 2 teams</strong>.
-            </p>
-            <input
-              id="team-name-input"
-              type="text"
-              maxLength={80}
-              value={teamName}
-              onChange={(e) => setTeamName(e.target.value)}
-              placeholder="Type your Team Name (e.g., EcoBuilders VVCE)"
-              className="mt-3 w-full max-w-xl rounded-lg border-2 border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#2E7D32] focus:bg-white focus:ring-2 focus:ring-[#66BB6A]/40"
-            />
-          </div>
-
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950 md:max-w-xs">
-            <p className="font-bold text-[#143D2B]">Step 2: Pick &amp; Confirm PS</p>
-            <p className="mt-1 leading-relaxed text-emerald-900/90">
-              Browse the 4 domains below and click <strong>Select Problem Statement</strong>.
-              A confirmation popup will verify your Team Name and PS before locking.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Domain Tabs & Search Controls */}
-      <section className="mb-6 space-y-3">
-        <div
-          role="tablist"
-          aria-label="Filter Problem Statements by Domain"
-          className="flex flex-wrap gap-2"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeDomain === "ALL"}
-            onClick={() => setActiveDomain("ALL")}
-            className={`rounded-lg border px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
-              activeDomain === "ALL"
-                ? "border-[#143D2B] bg-[#143D2B] text-white shadow-xs"
-                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            All Domains ({items.length || 41})
-          </button>
-
-          {DOMAINS.map((domain) => {
-            const domainItems = items.filter((i) => i.domainKey === domain.key);
-            const openCount = domainItems.filter((i) => !i.isFull).length;
-            const totalCount = domainItems.length || domain.count;
-            const isSelected = activeDomain === domain.key;
-
-            return (
-              <button
-                key={domain.key}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setActiveDomain(domain.key)}
-                className={`rounded-lg border px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
-                  isSelected
-                    ? "border-[#143D2B] bg-[#143D2B] text-white shadow-xs"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <span className="opacity-75">{domain.number} · </span>
-                {domain.shortName}{" "}
-                <span
-                  className={`ml-1 rounded-sm px-1.5 py-0.5 text-[11px] tabular-nums ${
-                    isSelected
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-100 text-slate-700"
-                  }`}
-                >
-                  {openCount}/{totalCount} open
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 sm:max-w-md">
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by PS code (e.g., AI 04, CE 03) or keyword..."
-              aria-label="Search problem statements"
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#66BB6A]/40"
-            />
-            <svg
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                clipRule="evenodd"
+        {/* Single-Page List of All 41 Problem Statements Separated by Domain */}
+        {isInitialLoading ? (
+          <div className="space-y-4">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-20 animate-pulse rounded-xl border border-white/10 bg-white/5"
               />
-            </svg>
+            ))}
           </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 self-start rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:self-auto">
-            <input
-              type="checkbox"
-              checked={onlyAvailable}
-              onChange={(e) => setOnlyAvailable(e.target.checked)}
-              className="h-4 w-4 accent-[#2E7D32]"
-            />
-            Show available PS only
-          </label>
-        </div>
-      </section>
-
-      {/* Loading Skeleton */}
-      {isInitialLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="h-44 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
-            >
-              <div className="h-5 w-20 rounded bg-slate-200" />
-              <div className="mt-3 h-5 w-4/5 rounded bg-slate-200" />
-              <div className="mt-2 h-4 w-2/3 rounded bg-slate-100" />
-              <div className="mt-8 h-9 w-full rounded bg-slate-200" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-10">
-          {groupedByDomain.map(({ domain, problems }) => {
-            if (problems.length === 0) return null;
-            const openInDomain = problems.filter((p) => !p.isFull).length;
-
-            return (
+        ) : (
+          <div className="space-y-12">
+            {groupedByDomain.map(({ domain, problems }) => (
               <section key={domain.key} aria-labelledby={`domain-${domain.key}`}>
-                {/* Domain Banner */}
-                <div
-                  className="mb-4 flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center"
-                  style={{ borderLeftWidth: "6px", borderLeftColor: domain.accentHex }}
-                >
+                {/* Domain Section Header */}
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-[#4ADE80]/40 pb-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="inline-block rounded-sm px-2 py-0.5 text-xs font-extrabold text-white"
-                        style={{ backgroundColor: domain.accentHex }}
-                      >
-                        DOMAIN {domain.number}
-                      </span>
-                      <h2
-                        id={`domain-${domain.key}`}
-                        className="text-base font-extrabold text-slate-900 sm:text-lg"
-                      >
-                        {domain.name}
-                      </h2>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-600">{domain.description}</p>
+                    <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#4ADE80]">
+                      {"// "}DOMAIN {domain.number}
+                    </p>
+                    <h2
+                      id={`domain-${domain.key}`}
+                      className="mt-0.5 text-2xl font-black tracking-tight text-white sm:text-3xl"
+                    >
+                      {domain.name}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                      {domain.description}
+                    </p>
                   </div>
-                  <div className="shrink-0 text-xs font-bold text-slate-700 tabular-nums">
-                    {openInDomain} / {problems.length} available
-                  </div>
+                  <span className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
+                    {problems.filter((p) => !p.isFull).length} / {problems.length}{" "}
+                    PS OPEN
+                  </span>
                 </div>
 
-                {/* Problem Statement Cards */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Problem Statement Rows */}
+                <div className="grid gap-3">
                   {problems.map((ps) => {
-                    const isExpanded = Boolean(expandedCodes[ps.psCode]);
-                    const slotStatusText = ps.isFull
-                      ? `2/2 Full — Unavailable`
+                    const slotLabel = ps.isFull
+                      ? "2/2 FULL"
                       : ps.slotsRemaining === 1
-                      ? `1/2 Slot Left`
-                      : `2/2 Slots Available`;
+                      ? "1/2 LEFT"
+                      : "2/2 OPEN";
 
-                    const slotStatusStyle = ps.isFull
-                      ? "bg-slate-100 text-slate-600 border-slate-300"
+                    const slotBadgeClass = ps.isFull
+                      ? "border-red-400/30 bg-red-950/50 text-red-300"
                       : ps.slotsRemaining === 1
-                      ? "bg-amber-50 text-amber-900 border-amber-300"
-                      : "bg-emerald-50 text-emerald-900 border-emerald-300";
+                      ? "border-amber-400/40 bg-amber-950/50 text-amber-300"
+                      : "border-[#4ADE80]/40 bg-emerald-950/60 text-[#86EFAC]";
 
                     return (
-                      <article
+                      <div
                         key={ps.psCode}
-                        className={`flex flex-col justify-between rounded-xl border-2 bg-white p-4 transition ${
+                        className={`flex flex-col justify-between gap-4 rounded-xl border p-4 transition sm:flex-row sm:items-center ${
                           ps.isFull
-                            ? "border-slate-200 opacity-75"
-                            : "border-slate-200 shadow-xs hover:border-[#66BB6A] hover:shadow-md"
+                            ? "border-white/10 bg-[#090F0C] opacity-60"
+                            : "border-white/15 bg-[#0B1711] hover:border-[#4ADE80]/60"
                         }`}
                       >
-                        <div>
-                          {/* Top Row: PS Code + Slot Availability */}
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="rounded-sm px-2 py-0.5 text-xs font-extrabold tracking-wide text-white"
-                                style={{ backgroundColor: domain.accentHex }}
-                              >
-                                PS ID: {ps.psCode}
+                        <div className="flex items-start gap-3 sm:items-center">
+                          <span className="shrink-0 rounded-md bg-[#4ADE80] px-2.5 py-1 font-mono text-xs font-black text-black">
+                            {ps.psCode}
+                          </span>
+                          <div>
+                            <h3 className="text-sm font-bold text-white sm:text-base">
+                              {ps.heading}
+                            </h3>
+                            {ps.isSoftwareBased ? (
+                              <span className="mt-1 inline-block rounded border border-sky-400/30 bg-sky-950/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-300">
+                                Software-Based
                               </span>
-                              {ps.isSoftwareBased ? (
-                                <span className="rounded-sm border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-sky-800">
-                                  Software
-                                </span>
-                              ) : null}
-                            </div>
-
-                            <span
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${slotStatusStyle}`}
-                            >
-                              {slotStatusText}
-                            </span>
+                            ) : null}
                           </div>
-
-                          {/* PS Heading */}
-                          <h3 className="mt-3 text-base font-bold leading-snug text-slate-900">
-                            {ps.heading}
-                          </h3>
-
-                          {/* 2 Visual Minecraft-style Slot Squares (privacy-safe) */}
-                          <div className="mt-3 flex items-center gap-2">
-                            <div
-                              className="flex items-center gap-1.5"
-                              aria-label={`${ps.slotsTaken} of ${ps.maxSlots} slots claimed`}
-                            >
-                              {Array.from({ length: ps.maxSlots }).map((_, slotIdx) => {
-                                const isTaken = slotIdx < ps.slotsTaken;
-                                return (
-                                  <span
-                                    key={slotIdx}
-                                    title={isTaken ? "Slot claimed" : "Slot open"}
-                                    className={`inline-block h-3.5 w-3.5 rounded-[2px] border ${
-                                      isTaken
-                                        ? ps.isFull
-                                          ? "border-slate-500 bg-slate-400"
-                                          : "border-amber-700 bg-amber-500"
-                                        : "border-emerald-700 bg-[#66BB6A]"
-                                    }`}
-                                  />
-                                );
-                              })}
-                            </div>
-                            <span className="text-[11px] font-medium text-slate-500">
-                              {ps.slotsTaken} claimed • {ps.slotsRemaining} open
-                            </span>
-                          </div>
-
-                          {/* Expandable Booklet Problem Statement */}
-                          {ps.summary ? (
-                            <div className="mt-3">
-                              <button
-                                type="button"
-                                onClick={() => toggleExpand(ps.psCode)}
-                                aria-expanded={isExpanded}
-                                className="text-xs font-semibold text-[#1B4D3E] underline decoration-emerald-400 underline-offset-2 hover:text-[#2E7D32]"
-                              >
-                                {isExpanded ? "Hide problem summary" : "Read problem summary"}
-                              </button>
-                              {isExpanded ? (
-                                <p className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-700">
-                                  {ps.summary}
-                                </p>
-                              ) : null}
-                            </div>
-                          ) : null}
                         </div>
 
-                        {/* Action Button */}
-                        <div className="mt-4 border-t border-slate-100 pt-3">
+                        <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                          <span
+                            className={`rounded-md border px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${slotBadgeClass}`}
+                          >
+                            {slotLabel}
+                          </span>
+
                           <button
                             type="button"
                             disabled={ps.isFull}
                             onClick={() => handleOpenSelectModal(ps)}
-                            className={`w-full rounded-lg px-4 py-2.5 text-sm font-bold transition ${
+                            className={`rounded-lg px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition sm:text-sm ${
                               ps.isFull
-                                ? "cursor-not-allowed bg-slate-200 text-slate-500"
-                                : "bg-[#143D2B] text-white shadow-xs hover:bg-[#2E7D32] active:scale-[0.99]"
+                                ? "cursor-not-allowed border border-white/10 bg-white/5 text-slate-500"
+                                : "bg-[#4ADE80] text-black hover:bg-[#22C55E]"
                             }`}
                           >
-                            {ps.isFull ? "PS Full (2/2 Taken)" : "Select Problem Statement"}
+                            {ps.isFull ? "Full" : "Select"}
                           </button>
                         </div>
-                      </article>
+                      </div>
                     );
                   })}
                 </div>
               </section>
-            );
-          })}
+            ))}
+          </div>
+        )}
+      </main>
 
-          {filteredItems.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
-              <p className="text-base font-bold text-slate-800">
-                No Problem Statements match your filter
-              </p>
-              <p className="mt-1 text-sm text-slate-600">
-                Try clearing the search box or disabling &ldquo;Show available PS only&rdquo;.
-              </p>
+      {/* Proper Footer (Club Name, Affiliations, Prizes & Contacts) */}
+      <footer className="mt-14 border-t-2 border-[#4ADE80] bg-[#030705] text-slate-300">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="grid gap-10 md:grid-cols-3">
+            {/* Brand & Affiliations */}
+            <div className="space-y-5">
+              <div>
+                <h3 className="text-2xl font-black tracking-wide text-[#4ADE80]">
+                  {HACKATHON_INFO.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  {HACKATHON_INFO.subtitle} — {HACKATHON_INFO.tagline}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                    {"// "}ORGANISED BY
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/5 p-2.5">
+                    <LogoSlot
+                      src="/logos/vvce.png"
+                      alt="VVCE Logo"
+                      fallbackTitle="VVCE"
+                      size="sm"
+                    />
+                    <LogoSlot
+                      src="/logos/civil.png"
+                      alt="Civil Dept Logo"
+                      fallbackTitle="CIVIL"
+                      size="sm"
+                    />
+                    <LogoSlot
+                      src="/logos/ivc.png"
+                      alt="IVC Logo"
+                      fallbackTitle="IVC"
+                      size="sm"
+                    />
+                    <span className="text-xs font-semibold text-white">
+                      Innovators &amp; Visionaries Club (IVC) &amp; Dept. of Civil
+                      Engineering, VVCE
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                    {"// "}IN COLLABORATION WITH
+                  </p>
+                  <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/5 p-2.5">
+                    <LogoSlot
+                      src="/logos/inunity.png"
+                      alt="inunity Logo"
+                      fallbackTitle="inunity"
+                      size="sm"
+                    />
+                    <span className="text-xs font-semibold text-white">
+                      {HACKATHON_INFO.collaborator}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-          ) : null}
-        </div>
-      )}
 
-      {/* Brochure Prizes & Organizer Footer Info */}
-      <footer className="mt-14 rounded-xl border border-emerald-900/15 bg-white p-6 text-xs text-slate-600 shadow-xs">
-        <div className="grid gap-6 md:grid-cols-3">
-          <div>
-            <p className="font-bold uppercase tracking-wider text-[#143D2B]">
-              Prize Pool ({HACKATHON_INFO.prizes.total})
-            </p>
-            <p className="mt-1.5 font-semibold text-slate-800">
-              1st: {HACKATHON_INFO.prizes.first} • 2nd: {HACKATHON_INFO.prizes.second} •
-              3rd: {HACKATHON_INFO.prizes.third}
-            </p>
-            <p className="mt-1 text-slate-500">{HACKATHON_INFO.prizes.note}</p>
+            {/* Event & Prize Info */}
+            <div className="space-y-4">
+              <h4 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
+                {"// "}EVENT &amp; REWARDS
+              </h4>
+              <ul className="space-y-2.5 text-xs leading-relaxed text-slate-300">
+                <li>
+                  <span className="font-semibold text-[#4ADE80]">Dates:</span>{" "}
+                  {HACKATHON_INFO.dates} (24 Hours)
+                </li>
+                <li>
+                  <span className="font-semibold text-[#4ADE80]">Venue:</span>{" "}
+                  {HACKATHON_INFO.venue}
+                </li>
+                <li>
+                  <span className="font-semibold text-[#4ADE80]">
+                    Total Prize Pool:
+                  </span>{" "}
+                  {HACKATHON_INFO.prizes.total} (1st: {HACKATHON_INFO.prizes.first} •
+                  2nd: {HACKATHON_INFO.prizes.second} • 3rd:{" "}
+                  {HACKATHON_INFO.prizes.third} per domain)
+                </li>
+                <li>
+                  <span className="font-semibold text-[#4ADE80]">
+                    PS Allocation Rule:
+                  </span>{" "}
+                  One Problem Statement per team; maximum of 2 teams per Problem
+                  Statement (First Come, First Served).
+                </li>
+              </ul>
+            </div>
+
+            {/* Helpline & Contact */}
+            <div className="space-y-4">
+              <h4 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
+                {"// "}HELPLINE &amp; CONTACT
+              </h4>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-400">
+                    Student Co-ordinators
+                  </p>
+                  {HACKATHON_INFO.contacts.students.map((c) => (
+                    <p key={c.name} className="mt-1 text-slate-200">
+                      <strong>{c.name}</strong> ({c.role}):{" "}
+                      <a
+                        href={`tel:${c.phone.replace(/\s+/g, "")}`}
+                        className="text-[#4ADE80] hover:underline"
+                      >
+                        {c.phone}
+                      </a>
+                    </p>
+                  ))}
+                </div>
+
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-400">
+                    Faculty Co-ordinators
+                  </p>
+                  {HACKATHON_INFO.contacts.faculty.map((c) => (
+                    <p key={c.name} className="mt-1 text-slate-200">
+                      <strong>{c.name}</strong> ({c.role}):{" "}
+                      <a
+                        href={`tel:${c.phone.replace(/\s+/g, "")}`}
+                        className="text-[#4ADE80] hover:underline"
+                      >
+                        {c.phone}
+                      </a>
+                    </p>
+                  ))}
+                </div>
+
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-400">
+                    Official Email
+                  </p>
+                  <a
+                    href={`mailto:${HACKATHON_INFO.contacts.email}`}
+                    className="mt-1 inline-block font-semibold text-[#4ADE80] hover:underline"
+                  >
+                    {HACKATHON_INFO.contacts.email}
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div>
-            <p className="font-bold uppercase tracking-wider text-[#143D2B]">
-              Student Co-ordinators
-            </p>
-            <ul className="mt-1.5 space-y-1">
-              {HACKATHON_INFO.contacts.students.map((c) => (
-                <li key={c.name}>
-                  <strong className="text-slate-800">{c.name}</strong> ({c.role}) •{" "}
-                  {c.phone}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <p className="font-bold uppercase tracking-wider text-[#143D2B]">
-              Faculty Co-ordinators &amp; Help
-            </p>
-            <ul className="mt-1.5 space-y-1">
-              {HACKATHON_INFO.contacts.faculty.map((c) => (
-                <li key={c.name}>
-                  <strong className="text-slate-800">{c.name}</strong> ({c.role}) •{" "}
-                  {c.phone}
-                </li>
-              ))}
-              <li className="pt-1">
-                Email:{" "}
-                <a
-                  href={`mailto:${HACKATHON_INFO.contacts.email}`}
-                  className="font-semibold text-[#1B4D3E] underline"
-                >
-                  {HACKATHON_INFO.contacts.email}
-                </a>
-              </li>
-            </ul>
+          <div className="mt-10 border-t border-white/10 pt-6 text-center font-mono text-xs text-slate-500">
+            © 2026 | SUSTAIN-IQ | Innovators &amp; Visionaries Club (IVC) &amp;
+            Department of Civil Engineering, VVCE, Mysuru. All Rights Reserved.
           </div>
         </div>
       </footer>
 
-      {/* Explicit Confirmation Modal */}
+      {/* Confirmation Modal */}
       {selectedPs ? (
         <ConfirmSelectionModal
           key={selectedPs.psCode}
@@ -791,6 +603,6 @@ export function ProblemSelectionPortal() {
           onConfirm={handleConfirmSubmit}
         />
       ) : null}
-    </main>
+    </>
   );
 }
